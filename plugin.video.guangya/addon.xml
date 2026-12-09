@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.guangya" name="光鸭云盘" version="0.3.2" provider-name="guangya-kodi">
+<addon id="plugin.video.guangya" name="光鸭云盘" version="0.3.3" provider-name="guangya-kodi">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
   </requires>
@@ -13,7 +13,8 @@
     <description lang="en_GB">Browse Guangya cloud drive and play videos. SMS login, manual token entry, automatic token refresh, and plugin:// URLs usable from .strm files.</description>
     <platform>all</platform>
     <license>MIT</license>
-    <news>0.3.2: 新增默认导出目录(不选目录也能导出，目录不可写时自动回落到插件数据目录)；文件夹显示光鸭图标
+    <news>0.3.3: 默认导出目录改为下载文件夹（安卓：Download/光鸭云盘；其他平台仍为插件数据目录）
+0.3.2: 新增默认导出目录(不选目录也能导出，目录不可写时自动回落到插件数据目录)；文件夹显示光鸭图标
 0.3.1: 添加光鸭盘图标
 0.3.0: 新增二维码登录(光鸭 App 扫码,无需短信验证码)
 0.2.0: 导出 STRM 以便在电影/电视剧影视墙中使用
