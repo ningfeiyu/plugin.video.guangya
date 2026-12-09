@@ -8,7 +8,7 @@
     <setting label="30004" type="action" action="RunPlugin(plugin://plugin.video.guangya/?action=logout)"/>
   </category>
   <category label="30010">
-    <setting id="strm_dir" type="folder" source="auto" option="writeable" label="30013" default="special://profile/addon_data/plugin.video.guangya/strm"/>
+    <setting id="strm_dir" type="folder" source="auto" option="writeable" label="30013" default=""/>
     <setting label="30014" type="action" action="RunPlugin(plugin://plugin.video.guangya/?action=diagnose)"/>
     <setting id="page_size" type="number" label="30011" default="100"/>
     <setting id="debug" type="bool" label="30012" default="false"/>
