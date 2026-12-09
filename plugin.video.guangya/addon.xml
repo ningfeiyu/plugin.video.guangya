@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.guangya" name="光鸭云盘" version="0.3.0" provider-name="guangya-kodi">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="main.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="zh_CN">光鸭云盘视频浏览与播放</summary>
+    <summary lang="en_GB">Browse and play videos from Guangya cloud drive</summary>
+    <description lang="zh_CN">浏览光鸭云盘目录并直接播放视频,支持短信登录、手动填入令牌、自动刷新令牌,以及通过 plugin:// 链接生成 .strm。</description>
+    <description lang="en_GB">Browse Guangya cloud drive and play videos. SMS login, manual token entry, automatic token refresh, and plugin:// URLs usable from .strm files.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+    <news>0.3.0: 新增二维码登录(光鸭 App 扫码,无需短信验证码)
+0.2.0: 导出 STRM 以便在电影/电视剧影视墙中使用
+0.1.x: 浏览与播放</news>
+  </extension>
+</addon>
