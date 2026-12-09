@@ -423,19 +423,44 @@ def walk_export(c, parent_id, local_dir, prog, stats, depth=0):
         time.sleep(0.02)
 
 
+def _is_android():
+    try:
+        return xbmc.getCondVisibility("System.Platform.Android")
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _default_setting_value():
+    """默认目录的设置值:安卓用下载文件夹,其他平台用插件数据目录。"""
+    if _is_android():
+        return "/storage/emulated/0/Download/光鸭云盘"
+    return "special://profile/addon_data/plugin.video.guangya/strm"
+
+
 def default_strm_root():
-    """插件自带默认导出目录:插件数据目录下的 strm,各平台都可写。"""
+    """插件自带默认导出目录:安卓=下载文件夹/光鸭云盘,其他平台=插件数据目录下的 strm。"""
     import xbmcvfs
+    if _is_android():
+        for cand in ("/storage/emulated/0/Download/光鸭云盘", "/sdcard/Download/光鸭云盘"):
+            if os.path.isdir(os.path.dirname(cand)):
+                return cand
     return os.path.join(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), "strm")
 
 
 def strm_root():
     import xbmcvfs
-    base = ADDON.getSetting("strm_dir")
+    base = (ADDON.getSetting("strm_dir") or "").strip()
+    profile_strm = os.path.join(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), "strm")
     if not base:
-        # 没设过目录:直接用默认目录,不再每次弹窗问
         return default_strm_root()
-    return xbmcvfs.translatePath(base)
+    try:
+        resolved = xbmcvfs.translatePath(base)
+    except Exception:  # noqa: BLE001
+        resolved = base
+    if os.path.abspath(resolved) == os.path.abspath(profile_strm):
+        # 旧版默认目录(插件数据目录):按新版平台默认处理,安卓改去下载文件夹
+        return default_strm_root()
+    return resolved
 
 
 def run_export(parent_id, name, local_root=None):
@@ -454,7 +479,7 @@ def run_export(parent_id, name, local_root=None):
         if os.path.abspath(local_root) == os.path.abspath(fallback_root):
             dlg.ok("导出出错", "默认目录也不可写,请在设置里换一个可写目录。")
             return
-        ADDON.setSetting("strm_dir", "special://profile/addon_data/plugin.video.guangya/strm")
+        ADDON.setSetting("strm_dir", _default_setting_value())
         notify("原目录不可写,已改用默认目录")
         local_root = fallback_root
         local_dir = os.path.join(local_root, safe_name(name or "光鸭云盘"))
