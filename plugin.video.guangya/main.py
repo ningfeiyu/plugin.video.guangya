@@ -423,62 +423,56 @@ def walk_export(c, parent_id, local_dir, prog, stats, depth=0):
         time.sleep(0.02)
 
 
-def _is_android():
-    try:
-        return xbmc.getCondVisibility("System.Platform.Android")
-    except Exception:  # noqa: BLE001
-        return False
+PROFILE_STRM_SPECIAL = "special://profile/addon_data/plugin.video.guangya/strm"
 
 
 def _default_setting_value():
-    """默认目录的设置值:安卓用下载文件夹,其他平台用插件数据目录。"""
-    if _is_android():
-        return "/storage/emulated/0/Download/光鸭云盘"
-    return "special://profile/addon_data/plugin.video.guangya/strm"
+    """默认目录的设置值:Kodi 自己的数据目录(special://),所有平台一致,不依赖安卓存储权限。"""
+    return PROFILE_STRM_SPECIAL
 
 
 def default_strm_root():
-    """插件自带默认导出目录:安卓=下载文件夹/光鸭云盘,其他平台=插件数据目录下的 strm。"""
     import xbmcvfs
-    if _is_android():
-        for cand in ("/storage/emulated/0/Download/光鸭云盘", "/sdcard/Download/光鸭云盘"):
-            if os.path.isdir(os.path.dirname(cand)):
-                return cand
     return os.path.join(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), "strm")
 
 
 def strm_root():
     import xbmcvfs
     base = (ADDON.getSetting("strm_dir") or "").strip()
-    profile_strm = os.path.join(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), "strm")
     if not base:
         return default_strm_root()
     try:
-        resolved = xbmcvfs.translatePath(base)
+        return xbmcvfs.translatePath(base)
     except Exception:  # noqa: BLE001
-        resolved = base
-    if os.path.abspath(resolved) == os.path.abspath(profile_strm):
-        # 旧版默认目录(插件数据目录):按新版平台默认处理,安卓改去下载文件夹
-        return default_strm_root()
-    return resolved
+        return base
 
 
-def run_export(parent_id, name, local_root=None):
+def display_path(local_dir):
+    """把默认目录下的真实路径显示成 special:// 写法,可直接粘贴到「添加视频源」。"""
+    root = os.path.abspath(default_strm_root())
+    p = os.path.abspath(local_dir)
+    if p == root or p.startswith(root + os.sep):
+        rel = os.path.relpath(p, root).replace(os.sep, "/")
+        return PROFILE_STRM_SPECIAL + ("" if rel == "." else "/" + rel)
+    return local_dir
+
+
+def run_export(parent_id, name, local_root=None, interactive=True):
     dlg = xbmcgui.Dialog()
     local_root = local_root or strm_root()
     if not local_root:
-        return
+        return None
     local_dir = os.path.join(local_root, safe_name(name or "光鸭云盘"))
     try:
         os.makedirs(local_dir, exist_ok=True)
     except OSError as e:
         if getattr(e, "errno", None) not in (13, 30):
             raise
-        # 目录不可写(如 Mac 沙盒下 /Users 只读):回落到插件默认目录
+        # 目录不可写(如安卓没有存储权限):回落到插件默认目录
         fallback_root = default_strm_root()
         if os.path.abspath(local_root) == os.path.abspath(fallback_root):
             dlg.ok("导出出错", "默认目录也不可写,请在设置里换一个可写目录。")
-            return
+            return None
         ADDON.setSetting("strm_dir", _default_setting_value())
         notify("原目录不可写,已改用默认目录")
         local_root = fallback_root
@@ -487,7 +481,7 @@ def run_export(parent_id, name, local_root=None):
             os.makedirs(local_dir, exist_ok=True)
         except OSError as e2:
             dlg.ok("导出出错", "%s\n已生成 0 个文件" % e2)
-            return
+            return None
     prog = xbmcgui.DialogProgress()
     prog.create("导出 STRM", "正在扫描 %s ..." % name)
     stats = {"created": 0, "skipped": 0}
@@ -496,20 +490,23 @@ def run_export(parent_id, name, local_root=None):
     except Exception as e:  # noqa: BLE001
         prog.close()
         dlg.ok("导出出错", "%s\n已生成 %d 个文件" % (e, stats["created"]))
-        return
+        return None
     cancelled = prog.iscanceled()
     prog.close()
     if stats["created"] + stats["skipped"] == 0:
         show_diag("导出结果为 0:接口返回的条目样本", stats)
-        return
+        return None
     # 记住导出过的目录,之后可一键同步
     st = load_state()
     exports = [e for e in st.get("exports", []) if e.get("id") != parent_id]
     exports.append({"id": parent_id, "name": name, "path": local_dir})
     save_state(exports=exports)
-    msg = "%s完成:新增 %d 个 STRM,已存在跳过 %d 个。\n输出目录:%s" % ("已取消," if cancelled else "", stats["created"], stats["skipped"], local_dir)
-    if dlg.yesno("导出完成", msg + "\n\n现在更新视频库吗?(需已把该目录添加为视频源)"):
-        xbmc.executebuiltin("UpdateLibrary(video)")
+    if interactive:
+        msg = "%s完成:新增 %d 个 STRM,已存在跳过 %d 个。\n输出目录(可作为视频源路径):\n%s" % (
+            "已取消," if cancelled else "", stats["created"], stats["skipped"], display_path(local_dir))
+        if dlg.yesno("导出完成", msg + "\n\n现在更新视频库吗?(需已把该目录添加为视频源)"):
+            xbmc.executebuiltin("UpdateLibrary(video)")
+    return {"created": stats["created"], "skipped": stats["skipped"], "cancelled": cancelled}
 
 
 def show_diag(title, stats):
@@ -534,12 +531,27 @@ def action_export(params):
 
 
 def action_sync_all():
+    """增量同步:重新扫描之前导出过的每个目录,只给新增视频生成 STRM。"""
+    dlg = xbmcgui.Dialog()
     exports = load_state().get("exports", [])
     if not exports:
-        xbmcgui.Dialog().ok("没有可同步的目录", "请先在目录上按右键/菜单键,选择「导出为 STRM 到本地」。")
+        dlg.ok("没有可同步的目录", "请先在目录上按右键/菜单键,选择「导出为 STRM 到本地」。")
         return
+    created = skipped = done = 0
     for e in exports:
-        run_export(e["id"], e["name"], os.path.dirname(e["path"]))
+        r = run_export(e["id"], e["name"], os.path.dirname(e["path"]), interactive=False)
+        if not r:
+            continue
+        done += 1
+        created += r["created"]
+        skipped += r["skipped"]
+        if r["cancelled"]:
+            break
+    if not done:
+        return
+    msg = "已同步 %d 个目录:新增 %d 个 STRM,已存在跳过 %d 个。" % (done, created, skipped)
+    if dlg.yesno("同步完成", msg + "\n\n现在更新视频库吗?"):
+        xbmc.executebuiltin("UpdateLibrary(video)")
 
 
 def router(qs):
