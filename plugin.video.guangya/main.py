@@ -273,7 +273,8 @@ def action_logout():
 # ---------------- 浏览 ----------------
 def add_dir(label, export_id=None, **kw):
     li = xbmcgui.ListItem(label=label)
-    li.setArt({"icon": "DefaultFolder.png"})
+    _icon = ADDON.getAddonInfo("icon")
+    li.setArt({"icon": _icon, "thumb": _icon})
     if export_id:
         li.addContextMenuItems([("导出为 STRM 到本地(用于影视墙)", "RunPlugin(%s)" % url(action="export", parent=export_id, name=label))])
     xbmcplugin.addDirectoryItem(HANDLE, url(**kw), li, True)
@@ -422,14 +423,18 @@ def walk_export(c, parent_id, local_dir, prog, stats, depth=0):
         time.sleep(0.02)
 
 
+def default_strm_root():
+    """插件自带默认导出目录:插件数据目录下的 strm,各平台都可写。"""
+    import xbmcvfs
+    return os.path.join(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")), "strm")
+
+
 def strm_root():
     import xbmcvfs
     base = ADDON.getSetting("strm_dir")
     if not base:
-        base = xbmcgui.Dialog().browse(0, "选择 STRM 输出目录(建议本地或 NAS 可写目录)", "files", "", False, True)
-        if not base:
-            return None
-        ADDON.setSetting("strm_dir", base)
+        # 没设过目录:直接用默认目录,不再每次弹窗问
+        return default_strm_root()
     return xbmcvfs.translatePath(base)
 
 
@@ -439,6 +444,25 @@ def run_export(parent_id, name, local_root=None):
     if not local_root:
         return
     local_dir = os.path.join(local_root, safe_name(name or "光鸭云盘"))
+    try:
+        os.makedirs(local_dir, exist_ok=True)
+    except OSError as e:
+        if getattr(e, "errno", None) not in (13, 30):
+            raise
+        # 目录不可写(如 Mac 沙盒下 /Users 只读):回落到插件默认目录
+        fallback_root = default_strm_root()
+        if os.path.abspath(local_root) == os.path.abspath(fallback_root):
+            dlg.ok("导出出错", "默认目录也不可写,请在设置里换一个可写目录。")
+            return
+        ADDON.setSetting("strm_dir", "special://profile/addon_data/plugin.video.guangya/strm")
+        notify("原目录不可写,已改用默认目录")
+        local_root = fallback_root
+        local_dir = os.path.join(local_root, safe_name(name or "光鸭云盘"))
+        try:
+            os.makedirs(local_dir, exist_ok=True)
+        except OSError as e2:
+            dlg.ok("导出出错", "%s\n已生成 0 个文件" % e2)
+            return
     prog = xbmcgui.DialogProgress()
     prog.create("导出 STRM", "正在扫描 %s ..." % name)
     stats = {"created": 0, "skipped": 0}
