@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings>
+  <category label="30000">
+    <setting id="phone" type="text" label="30001" default="+86 "/>
+    <setting label="30002" type="action" action="RunPlugin(plugin://plugin.video.guangya/?action=login)"/>
+    <setting label="30005" type="action" action="RunPlugin(plugin://plugin.video.guangya/?action=qr_login)"/>
+    <setting label="30003" type="action" action="RunPlugin(plugin://plugin.video.guangya/?action=token_login)"/>
+    <setting label="30004" type="action" action="RunPlugin(plugin://plugin.video.guangya/?action=logout)"/>
+  </category>
+  <category label="30010">
+    <setting id="strm_dir" type="folder" source="auto" option="writeable" label="30013" default=""/>
+    <setting label="30014" type="action" action="RunPlugin(plugin://plugin.video.guangya/?action=diagnose)"/>
+    <setting id="page_size" type="number" label="30011" default="100"/>
+    <setting id="debug" type="bool" label="30012" default="false"/>
+  </category>
+</settings>
