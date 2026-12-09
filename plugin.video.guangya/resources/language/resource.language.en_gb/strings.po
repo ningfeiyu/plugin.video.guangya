@@ -1,0 +1,48 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#30000"
+msgid "账号"
+msgstr "账号"
+
+msgctxt "#30001"
+msgid "手机号(含区号)"
+msgstr "手机号(含区号)"
+
+msgctxt "#30002"
+msgid "短信登录"
+msgstr "短信登录"
+
+msgctxt "#30005"
+msgid "二维码登录"
+msgstr "二维码登录"
+
+msgctxt "#30003"
+msgid "手动填入令牌"
+msgstr "手动填入令牌"
+
+msgctxt "#30004"
+msgid "退出登录"
+msgstr "退出登录"
+
+msgctxt "#30010"
+msgid "常规"
+msgstr "常规"
+
+msgctxt "#30011"
+msgid "每页条目数"
+msgstr "每页条目数"
+
+msgctxt "#30012"
+msgid "调试日志(记录接口返回的字段)"
+msgstr "调试日志(记录接口返回的字段)"
+
+msgctxt "#30013"
+msgid "STRM 输出目录(影视墙)"
+msgstr "STRM 输出目录(影视墙)"
+
+msgctxt "#30014"
+msgid "诊断:显示根目录接口原始返回"
+msgstr "诊断:显示根目录接口原始返回"
